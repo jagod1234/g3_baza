@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import streamlit as st
 import pandas as pd
+import matplotlib.pyplot as plt
 import magazyn
 
 # ==========================================
@@ -86,9 +87,58 @@ st.dataframe(df_magazyn, use_container_width=True)
 # Wykorzystanie funkcji dodatkowej
 total_sztuk, unikalne_pozycje = magazyn.podsumowanie_magazynu(df_magazyn)
 
-# Wizualne podsumowanie
+# Wizualne podsumowanie liczbowe
 col1, col2 = st.columns(2)
 with col1:
     st.metric("Łączna liczba sztuk", total_sztuk)
 with col2:
     st.metric("Unikalne produkty", unikalne_pozycje)
+
+# ==========================================
+# 5. WYKRES ZAPASÓW NA MAGAZYNIE
+# ==========================================
+st.subheader("📈 Wykres ilości zapasów")
+
+if not df_magazyn.empty:
+    # Tworzenie wykresu słupkowego przy użyciu matplotlib
+    fig, ax = plt.subplots(figsize=(10, 5))
+    
+    # Sortowanie danych do wykresu dla lepszej czytelności
+    df_sorted = df_magazyn.sort_values(by="liczba", ascending=False)
+    
+    bars = ax.bar(
+        df_sorted["nazwa"], 
+        df_sorted["liczba"], 
+        color="#4c8bf5", 
+        edgecolor="black",
+        linewidth=1
+    )
+    
+    # Formatowanie wykresu
+    ax.set_title("Ilość poszczególnych towarów w magazynie", fontsize=14, fontweight="bold", pad=15)
+    ax.set_xlabel("Nazwa towaru", fontsize=11, labelpad=10)
+    ax.set_ylabel("Liczba sztuk (szt.)", fontsize=11, labelpad=10)
+    ax.grid(axis="y", linestyle="--", alpha=0.7)
+    
+    # Dodanie wartości liczbowych nad słupkami
+    for bar in bars:
+        yval = bar.get_height()
+        ax.text(
+            bar.get_x() + bar.get_width()/2, 
+            yval + 0.5, 
+            f"{int(yval)}", 
+            ha="center", 
+            va="bottom", 
+            fontsize=9,
+            fontweight="bold"
+        )
+    
+    # Obrócenie podpisów osi X, aby się nie nakładały
+    plt.xticks(rotation=45, ha="right")
+    plt.tight_layout()
+    
+    # Wyświetlenie wykresu w aplikacji Streamlit
+    st.pyplot(fig)
+    plt.close(fig)
+else:
+    st.info("Magazyn jest pusty, brak danych do wyświetlenia na wykresie.")
